@@ -1,5 +1,8 @@
 
 import XCTest
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 @testable import MauriNet
 
 final class MauriNetURLBuilderTestCases: XCTestCase {

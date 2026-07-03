@@ -6,6 +6,9 @@
 //
 
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// Helper object that centralize all required parameters for an endpoint
 public struct APIEndpoint {

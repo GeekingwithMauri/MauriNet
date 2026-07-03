@@ -5,6 +5,7 @@
 //  Created by Mauricio Chirino on 29/11/20.
 //
 
+#if canImport(Combine)
 import Combine
 import Foundation
 
@@ -63,3 +64,4 @@ struct Agent {
 
 // Add a more general agent that only returns data and that doesn't assume Main thread handling by default.
 // Check here https://heckj.github.io/swiftui-notes/
+#endif

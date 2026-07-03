@@ -1,15 +1,17 @@
 //
 //  RequestManager.swift
-//  
+//
 //
 //  Created by Mauricio Chirino on 05/12/20.
 //
 
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// Wrapper object that handles network session
 public struct RequestManager: RequestableManager {
-    private let httpResponseCodeSuccessRange = (200..<300)
     private let session: URLSessionable
 
     /// Initializes the network session
@@ -37,24 +39,7 @@ public struct RequestManager: RequestableManager {
     ///   - completion: Resulting completion closure from request
     public func request(_ request: URLRequest, completion: @escaping NetworkResult) {
         session.dataTaskWithURL(request) { data, response, error in
-            guard let requestResponse = response as? HTTPURLResponse else {
-                debugPrint("Unable to parse response due to \(String(describing: error?.localizedDescription))")
-                completion(.failure(.malformedRequest))
-                return
-            }
-
-            guard let retrievedData = data else {
-                debugPrint("Unable to parse data due to \(String(describing: error?.localizedDescription))")
-                completion(.failure(.forbiddenResource))
-
-                return
-            }
-
-            if httpResponseCodeSuccessRange.contains(requestResponse.statusCode) {
-                completion(.success(retrievedData))
-            } else {
-                completion(.failure(NetworkError.buildError(from: requestResponse.statusCode)))
-            }
+            completion(ResponseValidator.validate(data: data, response: response, error: error))
         }.resume()
     }
 }

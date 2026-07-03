@@ -6,6 +6,9 @@
 //
 
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// Custom type for resulting object from `APIEndpoint` built request
 public typealias URLBuilderResult = Result<URLRequest, URLBuilderError>
