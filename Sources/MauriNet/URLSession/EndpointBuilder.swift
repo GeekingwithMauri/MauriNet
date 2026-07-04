@@ -11,7 +11,7 @@ import FoundationNetworking
 #endif
 
 /// Convenience endpoint builder handler
-public struct EndpointBuilder {
+public struct EndpointBuilder: Sendable {
     private let endpointSetup: APIEndpoint
 
     /// Instantiate the builder for the provided setup

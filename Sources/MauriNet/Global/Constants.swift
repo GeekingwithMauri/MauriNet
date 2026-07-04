@@ -14,13 +14,13 @@ import FoundationNetworking
 public typealias URLBuilderResult = Result<URLRequest, URLBuilderError>
 
 /// Custom error type for `APIEndpoint` built request
-public enum URLBuilderError: Error {
+public enum URLBuilderError: Error, Sendable {
     /// The endpoint was not assembled properly
     case poorAssembling
 }
 
 /// Types of HTTP scheme
-public enum APIScheme: String {
+public enum APIScheme: String, Sendable {
     /// secure scheme
     case safe = "https"
 

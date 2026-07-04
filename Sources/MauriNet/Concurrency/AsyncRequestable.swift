@@ -11,7 +11,7 @@ import FoundationNetworking
 #endif
 
 /// Network manager type for Swift concurrency (async/await)
-public protocol AsyncRequestable {
+public protocol AsyncRequestable: Sendable {
     /// Triggers a generic request, suspending until the remote server replies
     /// - Parameter request: URL request specifications
     /// - Returns: raw bytes retrieved from the remote server

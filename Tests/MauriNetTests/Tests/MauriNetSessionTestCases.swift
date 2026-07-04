@@ -1,6 +1,6 @@
 //
 //  MauriNetSessionTestCases.swift
-//  
+//
 //
 //  Created by Mauricio Chirino on 05/12/20.
 //
@@ -41,7 +41,7 @@ final class MauriNetSessionTestCases: XCTestCase {
         }
 
         // Then
-        wait(for: [requestExpectation], timeout: 0.1)
+        wait(for: [requestExpectation], timeout: 1)
     }
 
     func testRequestManagerSuccessConsumptionHandling() {
@@ -62,7 +62,7 @@ final class MauriNetSessionTestCases: XCTestCase {
         }
 
         // Then
-        wait(for: [requestExpectation], timeout: 0.1)
+        wait(for: [requestExpectation], timeout: 1)
     }
 }
 

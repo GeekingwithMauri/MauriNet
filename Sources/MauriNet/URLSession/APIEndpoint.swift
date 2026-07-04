@@ -11,7 +11,7 @@ import FoundationNetworking
 #endif
 
 /// Helper object that centralize all required parameters for an endpoint
-public struct APIEndpoint {
+public struct APIEndpoint: Sendable {
     /// root URL. I.e. _github.com_, _developer.apple.com_ and so forth. Ending slash (`/`) is not required; in case a path is provided it'll be automatically added for those cases.
     public let host: String
 

@@ -9,6 +9,8 @@ Thin layer for standard network handling, with **async/await as a first class ci
 - ✅ Vanilla async/await wrappers for CRUD network operations (`create` / `read` / `update` / `delete`)
 - ✅ async/await download and upload APIs
 - ✅ Type-safe `Decodable` requests out of the box
+- ✅ Cooperative cancellation: cancelling the surrounding `Task` cancels the network request
+- ✅ Swift 6 language mode with audited `Sendable` conformances
 - ✅ Endpoint/URL assembling helpers
 - ✅ Legacy completion handler support (`RequestManager`)
 - ✅ 100% `URLSession` under the hood. Zero third-party dependencies
@@ -16,8 +18,8 @@ Thin layer for standard network handling, with **async/await as a first class ci
 
 ## Requirements
 
-- Swift 5.7+
-- iOS 13+ / macOS 10.15+ / tvOS 13+ / watchOS 6+
+- Swift 6.0+ (Xcode 16+)
+- iOS 17+ / macOS 14+ / tvOS 17+ / watchOS 10+
 
 ## Installation
 
@@ -159,7 +161,17 @@ Both `AsyncRequestManager` and `RequestManager` are backed by the `URLSessionabl
 
 ```swift
 struct StubbedSession: URLSessionable {
-    // return canned data/download/upload tasks
+    func retrieveData(for request: URLRequest) async throws -> (Data, URLResponse) {
+        // return canned data + response
+    }
+
+    func downloadFile(for request: URLRequest) async throws -> (URL, URLResponse) {
+        // return canned file location + response
+    }
+
+    func upload(_ payload: Data, for request: URLRequest) async throws -> (Data, URLResponse) {
+        // return canned server reply + response
+    }
 }
 
 let testableManager = AsyncRequestManager(session: StubbedSession())

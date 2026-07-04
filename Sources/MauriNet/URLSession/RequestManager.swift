@@ -12,11 +12,11 @@ import FoundationNetworking
 
 /// Wrapper object that handles network session
 public struct RequestManager: RequestableManager {
-    private let session: URLSessionable
+    private let session: any URLSessionable
 
     /// Initializes the network session
     /// - Parameter session: network session through which connection will be stablished with remote server. Defaults to Foundation `URLSession.shared`
-    public init(session: URLSessionable = URLSession.shared) {
+    public init(session: any URLSessionable = URLSession.shared) {
         self.session = session
     }
 
@@ -38,8 +38,14 @@ public struct RequestManager: RequestableManager {
     ///   - request: URL request specifications
     ///   - completion: Resulting completion closure from request
     public func request(_ request: URLRequest, completion: @escaping NetworkResult) {
-        session.dataTaskWithURL(request) { data, response, error in
-            completion(ResponseValidator.validate(data: data, response: response, error: error))
-        }.resume()
+        let asyncManager = AsyncRequestManager(session: session)
+
+        Task {
+            do {
+                completion(.success(try await asyncManager.request(request)))
+            } catch {
+                completion(.failure(ResponseValidator.mapTransportFailure(error)))
+            }
+        }
     }
 }

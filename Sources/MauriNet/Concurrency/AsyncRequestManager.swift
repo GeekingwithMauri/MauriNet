@@ -12,15 +12,18 @@ import FoundationNetworking
 
 /// Wrapper object that handles network sessions through Swift concurrency (async/await)
 public struct AsyncRequestManager: AsyncRequestable {
-    private let session: URLSessionable
+    private let session: any URLSessionable
 
     /// Initializes the network session
     /// - Parameter session: network session through which connection will be stablished with remote server. Defaults to Foundation `URLSession.shared`
-    public init(session: URLSessionable = URLSession.shared) {
+    public init(session: any URLSessionable = URLSession.shared) {
         self.session = session
     }
 
     /// Triggers a generic request, suspending until the remote server replies
+    ///
+    /// Cancelling the surrounding `Task` cancels the underlying network request as well,
+    /// surfacing as a thrown `NetworkError.cancelled`.
     ///
     /// Example of usage:
     ///
@@ -32,10 +35,13 @@ public struct AsyncRequestManager: AsyncRequestable {
     /// - Returns: raw bytes retrieved from the remote server
     /// - Throws: `NetworkError` describing what went wrong with the request
     public func request(_ request: URLRequest) async throws -> Data {
-        try await withCheckedThrowingContinuation { continuation in
-            session.dataTaskWithURL(request) { data, response, error in
-                continuation.resume(with: ResponseValidator.validate(data: data, response: response, error: error))
-            }.resume()
+        do {
+            let (retrievedData, response) = try await session.retrieveData(for: request)
+            try ResponseValidator.validate(response)
+
+            return retrievedData
+        } catch {
+            throw ResponseValidator.mapTransportFailure(error)
         }
     }
 
@@ -67,6 +73,9 @@ public struct AsyncRequestManager: AsyncRequestable {
     /// directory, so it remains available after this method returns. Move it to a permanent location
     /// (or consume it) at your earliest convenience since the system may eventually purge temporary files.
     ///
+    /// Cancelling the surrounding `Task` cancels the underlying download as well,
+    /// surfacing as a thrown `NetworkError.cancelled`.
+    ///
     /// Example of usage:
     ///
     ///      let resourceRequest = URLRequest(url: URL(validURL: "https://example.com/resource.zip"))
@@ -77,26 +86,21 @@ public struct AsyncRequestManager: AsyncRequestable {
     /// - Returns: local file `URL` where the downloaded resource was stored
     /// - Throws: `NetworkError` describing what went wrong with the request
     public func download(_ request: URLRequest) async throws -> URL {
-        try await withCheckedThrowingContinuation { continuation in
-            session.downloadTaskWithURL(request) { location, response, error in
-                let validation = ResponseValidator.validate(location: location, response: response, error: error)
+        do {
+            let (temporaryLocation, response) = try await session.downloadFile(for: request)
+            try ResponseValidator.validate(response)
 
-                switch validation {
-                case .success(let temporaryLocation):
-                    // The temporary file only lives until this completion returns; relocate it so callers can use it
-                    do {
-                        continuation.resume(returning: try persistedCopy(of: temporaryLocation))
-                    } catch {
-                        continuation.resume(throwing: error)
-                    }
-                case .failure(let networkError):
-                    continuation.resume(throwing: networkError)
-                }
-            }.resume()
+            // The temporary file only lives until the session reclaims it; relocate it so callers can use it
+            return try persistedCopy(of: temporaryLocation)
+        } catch {
+            throw ResponseValidator.mapTransportFailure(error)
         }
     }
 
     /// Uploads the given payload as the request's body, suspending until the remote server replies
+    ///
+    /// Cancelling the surrounding `Task` cancels the underlying upload as well,
+    /// surfacing as a thrown `NetworkError.cancelled`.
     ///
     /// Example of usage:
     ///
@@ -111,10 +115,13 @@ public struct AsyncRequestManager: AsyncRequestable {
     /// - Returns: raw bytes from the remote server's reply
     /// - Throws: `NetworkError` describing what went wrong with the request
     public func upload(_ request: URLRequest, from payload: Data) async throws -> Data {
-        try await withCheckedThrowingContinuation { continuation in
-            session.uploadTaskWithURL(request, from: payload) { data, response, error in
-                continuation.resume(with: ResponseValidator.validate(data: data, response: response, error: error))
-            }.resume()
+        do {
+            let (serverReply, response) = try await session.upload(payload, for: request)
+            try ResponseValidator.validate(response)
+
+            return serverReply
+        } catch {
+            throw ResponseValidator.mapTransportFailure(error)
         }
     }
 

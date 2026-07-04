@@ -8,7 +8,7 @@
 import Foundation
 
 /// Type of network error codes supported
-public enum NetworkError: Int, Error, CaseIterable {
+public enum NetworkError: Int, Error, CaseIterable, Sendable {
     /// The request was cancelled
     case cancelled = -999
 

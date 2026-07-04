@@ -54,16 +54,6 @@ final class AsyncRequestManagerTestCases: XCTestCase {
         }
     }
 
-    func testAsyncRequestFailureOnMissingData() async {
-        // Given
-        configurableSession.stubbedData = nil
-
-        // When / Then
-        await assertThrowsNetworkError(.forbiddenResource) {
-            _ = try await self.asyncRequestManager.request(self.dummyURLRequest)
-        }
-    }
-
     func testAsyncRequestMapsHTTPErrorCodes() async {
         // Given
         configurableSession.stubbedStatusCode = 404
@@ -74,11 +64,53 @@ final class AsyncRequestManagerTestCases: XCTestCase {
         }
     }
 
+    // MARK: Transport failure mapping
+
+    func testAsyncRequestMapsCancellation() async {
+        // Given
+        configurableSession.stubbedTransportError = URLError(.cancelled)
+
+        // When / Then
+        await assertThrowsNetworkError(.cancelled) {
+            _ = try await self.asyncRequestManager.request(self.dummyURLRequest)
+        }
+    }
+
+    func testAsyncRequestMapsSwiftConcurrencyCancellation() async {
+        // Given
+        configurableSession.stubbedTransportError = CancellationError()
+
+        // When / Then
+        await assertThrowsNetworkError(.cancelled) {
+            _ = try await self.asyncRequestManager.request(self.dummyURLRequest)
+        }
+    }
+
+    func testAsyncRequestMapsTimeouts() async {
+        // Given
+        configurableSession.stubbedTransportError = URLError(.timedOut)
+
+        // When / Then
+        await assertThrowsNetworkError(.timeout) {
+            _ = try await self.asyncRequestManager.request(self.dummyURLRequest)
+        }
+    }
+
+    func testAsyncRequestMapsUnhandledTransportFailures() async {
+        // Given
+        configurableSession.stubbedTransportError = URLError(.notConnectedToInternet)
+
+        // When / Then
+        await assertThrowsNetworkError(.unknown) {
+            _ = try await self.asyncRequestManager.request(self.dummyURLRequest)
+        }
+    }
+
     // MARK: Decodable request
 
     func testAsyncDecodableRequestSuccessfulConsumption() async throws {
         // Given
-        configurableSession.stubbedData = #"{ "message": "hello world" }"#.data(using: .utf8)
+        configurableSession.stubbedData = #"{ "message": "hello world" }"#.data(using: .utf8)!
 
         // When
         let decodedReply: DummyDecodable = try await asyncRequestManager.request(dummyURLRequest)
@@ -89,7 +121,7 @@ final class AsyncRequestManagerTestCases: XCTestCase {
 
     func testAsyncDecodableRequestFailureOnCorruptedReply() async {
         // Given
-        configurableSession.stubbedData = "notAValidJSON".data(using: .utf8)
+        configurableSession.stubbedData = "notAValidJSON".data(using: .utf8)!
 
         // When
         do {
@@ -212,16 +244,6 @@ final class AsyncRequestManagerTestCases: XCTestCase {
 
         // When / Then
         await assertThrowsNetworkError(.malformedRequest) {
-            _ = try await self.asyncRequestManager.download(self.dummyURLRequest)
-        }
-    }
-
-    func testDownloadFailureOnMissingFile() async {
-        // Given
-        configurableSession.stubbedDownloadLocation = nil
-
-        // When / Then
-        await assertThrowsNetworkError(.forbiddenResource) {
             _ = try await self.asyncRequestManager.download(self.dummyURLRequest)
         }
     }

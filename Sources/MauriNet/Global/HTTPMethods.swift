@@ -8,7 +8,7 @@
 import Foundation
 
 /// HTTP methods supported 
-public enum HTTPMethod {
+public enum HTTPMethod: Sendable {
     /// Representation of [GET](https://developer.mozilla.org/en-US/docs/Web/HTTP/Methods/GET) method
     case get
 

@@ -11,55 +11,40 @@ import FoundationNetworking
 #endif
 
 /// Custom `Result` object for type of networking result
-public typealias NetworkResult = (Result<Data, NetworkError>) -> Void
-
-/// Wrapper for encapsulating Foundation native response values from Data task
-public typealias DataTaskResult = @Sendable (Data?, URLResponse?, Error?) -> Void
-
-/// Wrapper for encapsulating Foundation native response values from Download task
-public typealias DownloadTaskResult = @Sendable (URL?, URLResponse?, Error?) -> Void
+public typealias NetworkResult = @Sendable (Result<Data, NetworkError>) -> Void
 
 extension URLSession: URLSessionable {
-    public func dataTaskWithURL(_ request: URLRequest, completion: @escaping DataTaskResult) -> URLSessionDataTask {
-        dataTask(with: request, completionHandler: completion)
+    public func retrieveData(for request: URLRequest) async throws -> (Data, URLResponse) {
+        try await data(for: request)
     }
 
-    public func downloadTaskWithURL(_ request: URLRequest, completion: @escaping DownloadTaskResult) -> URLSessionDownloadTask {
-        downloadTask(with: request, completionHandler: completion)
+    public func downloadFile(for request: URLRequest) async throws -> (URL, URLResponse) {
+        try await download(for: request)
     }
 
-    public func uploadTaskWithURL(_ request: URLRequest,
-                                  from payload: Data,
-                                  completion: @escaping DataTaskResult) -> URLSessionUploadTask {
-        uploadTask(with: request, from: payload, completionHandler: completion)
+    public func upload(_ payload: Data, for request: URLRequest) async throws -> (Data, URLResponse) {
+        try await upload(for: request, from: payload)
     }
 }
 
 /// Network session type
-public protocol URLSessionable {
-    /// Creates a data task honoring the whole `URLRequest` specification (HTTP method, headers, body and timeout)
-    /// - Parameters:
-    ///   - request: URL request specifications
-    ///   - completion: Foundation's native data task response values
-    /// - Returns: the assembled session data task. Remember invoking `resume()` on it to kick off the request
-    func dataTaskWithURL(_ request: URLRequest, completion: @escaping DataTaskResult) -> URLSessionDataTask
+public protocol URLSessionable: Sendable {
+    /// Retrieves the contents for the given request, honoring its whole specification (HTTP method, headers, body and timeout)
+    /// - Parameter request: URL request specifications
+    /// - Returns: raw bytes retrieved from the remote server alongside its response metadata
+    func retrieveData(for request: URLRequest) async throws -> (Data, URLResponse)
 
-    /// Creates a download task that stores the retrieved resource in a temporary file
-    /// - Parameters:
-    ///   - request: URL request specifications
-    ///   - completion: Foundation's native download task response values
-    /// - Returns: the assembled session download task. Remember invoking `resume()` on it to kick off the request
-    func downloadTaskWithURL(_ request: URLRequest, completion: @escaping DownloadTaskResult) -> URLSessionDownloadTask
+    /// Downloads the resource at the given request into a temporary file
+    /// - Parameter request: URL request specifications
+    /// - Returns: temporary file location where the resource was stored alongside its response metadata
+    func downloadFile(for request: URLRequest) async throws -> (URL, URLResponse)
 
-    /// Creates an upload task that sends the given payload as the request's body
+    /// Uploads the given payload as the request's body
     /// - Parameters:
-    ///   - request: URL request specifications
     ///   - payload: raw bytes to be uploaded to the remote server
-    ///   - completion: Foundation's native data task response values
-    /// - Returns: the assembled session upload task. Remember invoking `resume()` on it to kick off the request
-    func uploadTaskWithURL(_ request: URLRequest,
-                           from payload: Data,
-                           completion: @escaping DataTaskResult) -> URLSessionUploadTask
+    ///   - request: URL request specifications
+    /// - Returns: raw bytes from the remote server's reply alongside its response metadata
+    func upload(_ payload: Data, for request: URLRequest) async throws -> (Data, URLResponse)
 }
 
 /// Network manager type
