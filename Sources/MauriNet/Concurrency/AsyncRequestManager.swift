@@ -69,9 +69,10 @@ public struct AsyncRequestManager: AsyncRequestable {
 
     /// Downloads the resource at the given request, suspending until it's fully retrieved
     ///
-    /// The downloaded file is moved out of `URLSession`'s ephemeral storage into the app's temporary
-    /// directory, so it remains available after this method returns. Move it to a permanent location
-    /// (or consume it) at your earliest convenience since the system may eventually purge temporary files.
+    /// The downloaded file is moved out of `URLSession`'s ephemeral storage into the given directory
+    /// (under a unique name preserving the original extension), so it remains available after this
+    /// method returns. When targeting the temporary directory, move the file to a permanent location
+    /// (or consume it) at your earliest convenience since the system may eventually purge it.
     ///
     /// Cancelling the surrounding `Task` cancels the underlying download as well,
     /// surfacing as a thrown `NetworkError.cancelled`.
@@ -79,19 +80,22 @@ public struct AsyncRequestManager: AsyncRequestable {
     /// Example of usage:
     ///
     ///      let resourceRequest = URLRequest(url: URL(validURL: "https://example.com/resource.zip"))
+    ///      let downloadsFolder = URL.documentsDirectory.appending(path: "Downloads")
     ///      let sessionManager = AsyncRequestManager()
-    ///      let localFile = try await sessionManager.download(resourceRequest)
+    ///      let localFile = try await sessionManager.download(resourceRequest, into: downloadsFolder)
     ///
-    /// - Parameter request: URL request specifications
+    /// - Parameters:
+    ///   - request: URL request specifications
+    ///   - directory: local directory where the downloaded resource will be stored. It must already exist
     /// - Returns: local file `URL` where the downloaded resource was stored
     /// - Throws: `NetworkError` describing what went wrong with the request
-    public func download(_ request: URLRequest) async throws -> URL {
+    public func download(_ request: URLRequest, into directory: URL) async throws -> URL {
         do {
             let (temporaryLocation, response) = try await session.downloadFile(for: request)
             try ResponseValidator.validate(response)
 
             // The temporary file only lives until the session reclaims it; relocate it so callers can use it
-            return try persistedCopy(of: temporaryLocation)
+            return try persistedCopy(of: temporaryLocation, into: directory)
         } catch {
             throw ResponseValidator.mapTransportFailure(error)
         }
@@ -106,6 +110,10 @@ public struct AsyncRequestManager: AsyncRequestable {
     ///
     ///      var uploadRequest = URLRequest(url: URL(validURL: "https://example.com/avatar"))
     ///      uploadRequest.httpMethod = HTTPMethod.post.value
+    ///
+    ///      // the data to be uploaded
+    ///      let avatarData: Data = try Data(contentsOf: avatarFileURL)
+    ///
     ///      let sessionManager = AsyncRequestManager()
     ///      let serverReply = try await sessionManager.upload(uploadRequest, from: avatarData)
     ///
@@ -125,13 +133,12 @@ public struct AsyncRequestManager: AsyncRequestable {
         }
     }
 
-    private func persistedCopy(of temporaryLocation: URL) throws -> URL {
-        let fileManager = FileManager.default
-        let enduringLocation = fileManager.temporaryDirectory
+    private func persistedCopy(of temporaryLocation: URL, into directory: URL) throws -> URL {
+        let enduringLocation = directory
             .appendingPathComponent(UUID().uuidString)
             .appendingPathExtension(temporaryLocation.pathExtension)
 
-        try fileManager.moveItem(at: temporaryLocation, to: enduringLocation)
+        try FileManager.default.moveItem(at: temporaryLocation, to: enduringLocation)
 
         return enduringLocation
     }

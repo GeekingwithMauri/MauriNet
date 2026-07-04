@@ -1,5 +1,5 @@
 //
-//  RequestableManager.swift
+//  URLSessionable.swift
 //
 //
 //  Created by Mauricio Chirino on 07/12/20.
@@ -9,9 +9,6 @@ import Foundation
 #if canImport(FoundationNetworking)
 import FoundationNetworking
 #endif
-
-/// Custom `Result` object for type of networking result
-public typealias NetworkResult = @Sendable (Result<Data, NetworkError>) -> Void
 
 extension URLSession: URLSessionable {
     public func retrieveData(for request: URLRequest) async throws -> (Data, URLResponse) {
@@ -45,13 +42,4 @@ public protocol URLSessionable: Sendable {
     ///   - request: URL request specifications
     /// - Returns: raw bytes from the remote server's reply alongside its response metadata
     func upload(_ payload: Data, for request: URLRequest) async throws -> (Data, URLResponse)
-}
-
-/// Network manager type
-public protocol RequestableManager {
-    /// Triggers a generic request in an asynchronous matter
-    /// - Parameters:
-    ///   - request: URL request specifications
-    ///   - completion: Resulting completion closure from request
-    func request(_ request: URLRequest, completion: @escaping NetworkResult)
 }

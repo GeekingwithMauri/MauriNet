@@ -11,8 +11,6 @@ Thin layer for standard network handling, with **async/await as a first class ci
 - ✅ Type-safe `Decodable` requests out of the box
 - ✅ Cooperative cancellation: cancelling the surrounding `Task` cancels the network request
 - ✅ Swift 6 language mode with audited `Sendable` conformances
-- ✅ Endpoint/URL assembling helpers
-- ✅ Legacy completion handler support (`RequestManager`)
 - ✅ 100% `URLSession` under the hood. Zero third-party dependencies
 - ✅ Fully unit tested
 
@@ -116,48 +114,28 @@ let localFile = try await manager.download(resourceRequest)
 // permanent location (or consume it) at your earliest convenience
 ```
 
+The destination can also be made explicit by providing an existing directory:
+
+```swift
+let downloadsFolder = URL.documentsDirectory.appending(path: "Downloads")
+let localFile = try await manager.download(resourceRequest, into: downloadsFolder)
+```
+
 ### Uploads
 
 ```swift
 var uploadRequest = URLRequest(url: URL(validURL: "https://example.com/avatar"))
 uploadRequest.httpMethod = HTTPMethod.post.value
 
+// the data to be uploaded
+let avatarData = try Data(contentsOf: avatarFileURL)
+
 let serverReply = try await manager.upload(uploadRequest, from: avatarData)
-```
-
-### Assembling endpoints
-
-`APIEndpoint` and `EndpointBuilder` remove the string concatenation boilerplate when building requests:
-
-```swift
-let githubEndpoint = APIEndpoint(host: "api.github.com")
-let builder = EndpointBuilder(endpointSetup: githubEndpoint)
-
-// https://api.github.com/events?page=2
-let eventsRequest = builder.assembleRequest(path: "events", queryParameters: ["page": "2"])
-let events: [Event] = try await AsyncRequestManager().request(eventsRequest)
-```
-
-### Legacy completion handlers
-
-The original closure-based API remains available for codebases that haven't migrated to Swift concurrency yet:
-
-```swift
-let sessionManager = RequestManager()
-
-sessionManager.request(eventsRequest) { result in
-    switch result {
-    case .success(let data):
-        // do whatever you wish with the retrieved data
-    case .failure(let error):
-        // handle the strongly typed NetworkError
-    }
-}
 ```
 
 ### Testability
 
-Both `AsyncRequestManager` and `RequestManager` are backed by the `URLSessionable` protocol (which `URLSession` already conforms to). Inject your own conforming double to unit test your networking layer without hitting the actual network:
+`AsyncRequestManager` is backed by the `URLSessionable` protocol (which `URLSession` already conforms to). Inject your own conforming double to unit test your networking layer without hitting the actual network:
 
 ```swift
 struct StubbedSession: URLSessionable {

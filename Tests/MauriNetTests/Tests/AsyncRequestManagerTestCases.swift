@@ -34,7 +34,7 @@ final class AsyncRequestManagerTestCases: XCTestCase {
 
     func testAsyncRequestSuccessfulConsumption() async throws {
         // Given
-        let expectedData = "expectedData".data(using: .utf8)!
+        let expectedData = try XCTUnwrap("expectedData".data(using: .utf8))
         configurableSession.stubbedData = expectedData
 
         // When
@@ -110,7 +110,7 @@ final class AsyncRequestManagerTestCases: XCTestCase {
 
     func testAsyncDecodableRequestSuccessfulConsumption() async throws {
         // Given
-        configurableSession.stubbedData = #"{ "message": "hello world" }"#.data(using: .utf8)!
+        configurableSession.stubbedData = try XCTUnwrap(#"{ "message": "hello world" }"#.data(using: .utf8))
 
         // When
         let decodedReply: DummyDecodable = try await asyncRequestManager.request(dummyURLRequest)
@@ -119,9 +119,9 @@ final class AsyncRequestManagerTestCases: XCTestCase {
         XCTAssertEqual(decodedReply, DummyDecodable(message: "hello world"))
     }
 
-    func testAsyncDecodableRequestFailureOnCorruptedReply() async {
+    func testAsyncDecodableRequestFailureOnCorruptedReply() async throws {
         // Given
-        configurableSession.stubbedData = "notAValidJSON".data(using: .utf8)!
+        configurableSession.stubbedData = try XCTUnwrap("notAValidJSON".data(using: .utf8))
 
         // When
         do {
@@ -137,7 +137,7 @@ final class AsyncRequestManagerTestCases: XCTestCase {
 
     func testCreatePerformsPOSTAttachingPayload() async throws {
         // Given
-        let payload = "newResource".data(using: .utf8)!
+        let payload = try XCTUnwrap("newResource".data(using: .utf8))
 
         // When
         _ = try await asyncRequestManager.create(dummyURLRequest, payload: payload)
@@ -158,7 +158,7 @@ final class AsyncRequestManagerTestCases: XCTestCase {
 
     func testUpdatePerformsPUTByDefault() async throws {
         // Given
-        let payload = "amendedResource".data(using: .utf8)!
+        let payload = try XCTUnwrap("amendedResource".data(using: .utf8))
 
         // When
         _ = try await asyncRequestManager.update(dummyURLRequest, payload: payload)
@@ -198,8 +198,8 @@ final class AsyncRequestManagerTestCases: XCTestCase {
 
     func testUploadSuccessfulConsumption() async throws {
         // Given
-        let payload = "avatarBytes".data(using: .utf8)!
-        let serverReply = "uploadAccepted".data(using: .utf8)!
+        let payload = try XCTUnwrap("avatarBytes".data(using: .utf8))
+        let serverReply = try XCTUnwrap("uploadAccepted".data(using: .utf8))
         configurableSession.stubbedData = serverReply
 
         // When
@@ -230,12 +230,28 @@ final class AsyncRequestManagerTestCases: XCTestCase {
 
         // When
         let persistedFile = try await asyncRequestManager.download(dummyURLRequest)
+        purgeAfterTest(persistedFile)
 
         // Then
         XCTAssertNotEqual(persistedFile, temporaryDownload)
         XCTAssertEqual(try String(contentsOf: persistedFile, encoding: .utf8), expectedContent)
+    }
 
-        try FileManager.default.removeItem(at: persistedFile)
+    func testDownloadPersistsIntoProvidedDirectory() async throws {
+        // Given
+        let temporaryDownload = try givenTemporaryFile(content: "downloadedContent")
+        configurableSession.stubbedDownloadLocation = temporaryDownload
+        let customDirectory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("MauriNetCustomDownloads-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: customDirectory, withIntermediateDirectories: true)
+        purgeAfterTest(customDirectory)
+
+        // When
+        let persistedFile = try await asyncRequestManager.download(dummyURLRequest, into: customDirectory)
+
+        // Then
+        XCTAssertEqual(persistedFile.deletingLastPathComponent().standardizedFileURL.path,
+                       customDirectory.standardizedFileURL.path)
     }
 
     func testDownloadFailureWithoutHTTPResponse() async {
@@ -265,8 +281,16 @@ private extension AsyncRequestManagerTestCases {
             .appendingPathComponent("MauriNetTestDownload-\(UUID().uuidString)")
             .appendingPathExtension("txt")
         try content.write(to: temporaryFile, atomically: true, encoding: .utf8)
+        purgeAfterTest(temporaryFile)
 
         return temporaryFile
+    }
+
+    /// Guarantees the given file is wiped once the current test finishes, regardless of its outcome
+    func purgeAfterTest(_ file: URL) {
+        addTeardownBlock {
+            try? FileManager.default.removeItem(at: file)
+        }
     }
 
     func assertThrowsNetworkError(_ expectedError: NetworkError,
