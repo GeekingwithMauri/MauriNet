@@ -6,7 +6,7 @@ import PackageDescription
 let package = Package(
     name: "MauriNet",
     platforms: [
-        .iOS(.v17),
+        .iOS(.v15),
         .macOS(.v14),
         .tvOS(.v17),
         .watchOS(.v10)
@@ -15,7 +15,8 @@ let package = Package(
         // Products define the executables and libraries a package produces, and make them visible to other packages.
         .library(
             name: "MauriNet",
-            targets: ["MauriNet"]),
+            targets: ["MauriNet"]
+        ),
     ],
     dependencies: [
         // Dependencies declare other packages that this package depends on.
@@ -26,9 +27,11 @@ let package = Package(
         // Targets can depend on other targets in this package, and on products in packages this package depends on.
         .target(
             name: "MauriNet",
-            dependencies: []),
+            dependencies: []
+        ),
         .testTarget(
             name: "MauriNetTests",
-            dependencies: ["MauriNet"]),
+            dependencies: ["MauriNet"]
+        ),
     ]
 )
