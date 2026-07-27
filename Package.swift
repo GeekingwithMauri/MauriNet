@@ -6,7 +6,7 @@ import PackageDescription
 let package = Package(
     name: "MauriNet",
     platforms: [
-        .iOS(.v15),
+        .iOS(.v18),
         .macOS(.v14),
         .tvOS(.v17),
         .watchOS(.v10)
